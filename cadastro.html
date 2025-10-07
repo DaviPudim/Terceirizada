@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cadastrar Novo Serviço</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+    <div class="container">
+        <h2>➕ Cadastrar Novo Serviço</h2>
+        <a href="/" class="btn-voltar">← Voltar para Dashboard</a>
+
+        <form id="formServico">
+            <div class="campos-grid">
+                <div class="campo-grupo">
+                    <label for="data">Data do Contrato (DD/MM/AAAA):</label>
+                    <input type="text" id="data" name="data" required placeholder="ex: 02/02/2025">
+                </div>
+                <div class="campo-grupo">
+                    <label for="prestador">Prestador:</label>
+                    <input type="text" id="prestador" name="prestador" required>
+                </div>
+                <div class="campo-grupo">
+                    <label for="empresas">CNPJ/CPF:</label>
+                    <input type="text" id="empresas" name="empresas" required>
+                </div>
+                <div class="campo-grupo">
+                    <label for="tipo_servico">Tipo de Serviço:</label>
+                    <select id="tipo_servico" name="tipo_servico" required>
+                        <option value="">Selecione</option>
+                        <option value="Constituição">Constituição</option>
+                        <option value="Baixa">Baixa</option>
+                        <option value="IR">IR (Imposto de Renda)</option>
+                        <option value="Alteração">Alteração</option>
+                    </select>
+                </div>
+                <div class="campo-grupo">
+                    <label for="valor">Valor do Serviço (R$):</label>
+                    <input type="text" id="valor" name="valor" required placeholder="ex: 2500,00">
+                </div>
+                <div class="campo-grupo">
+                    <label for="valor_pago">Valor Pago (R$):</label>
+                    <input type="text" id="valor_pago" name="valor_pago" value="" placeholder="ex: 2500,00">
+                </div>
+                <div class="campo-grupo">
+                    <label for="data_vencimento">Data de Vencimento (DD/MM/AAAA):</label>
+                    <input type="text" id="data_vencimento" name="data_vencimento" required
+                        placeholder="ex: 10/04/2025">
+                </div>
+                <div class="campo-grupo">
+                    <label for="forma_pagamento">Forma de Pagamento:</label>
+                    <select id="forma_pagamento" name="forma_pagamento" required>
+                        <option value="">Selecione</option>
+                        <option value="PIX">PIX</option>
+                        <option value="TED">TED</option>
+                        <option value="Boleto">Boleto</option>
+                    </select>
+                </div>
+                <div class="campo-grupo">
+                    <label for="terceirizado">Serviço Terceirizado?</label>
+                    <select id="terceirizado" name="terceirizado" required>
+                        <option value="false">Não</option>
+                        <option value="true">Sim</option>
+                    </select>
+                </div>
+                <div class="campo-grupo">
+                    <label for="gera_comissao">Gera Comissão?</label>
+                    <select id="gera_comissao" name="gera_comissao" required>
+                        <option value="false">Não</option>
+                        <option value="true">Sim</option>
+                    </select>
+                </div>
+                <div class="campo-grupo">
+                    <label for="observacao">Observação (opcional):</label>
+                    <textarea id="observacao" name="observacao" rows="3"
+                        placeholder="Ex: Cliente pediu parcelamento..."></textarea>
+                </div>
+                <div class="campo-grupo">
+                    <label for="comprovante">Comprovante (PDF, PNG, JPG):</label>
+                    <input type="file" id="comprovante" name="comprovante" accept=".pdf,.png,.jpg,.jpeg,.gif">
+                    <div id="preview-comprovante" class="preview-arquivo"></div>
+                    <input type="hidden" id="comprovante_url" name="comprovante_url">
+                </div>
+            </div>
+
+            <!-- Campos Terceirizados -->
+            <div id="camposTerceirizado" class="secao-condicional">
+                <h3>🏢 Empresa Terceirizada</h3>
+                <div class="campos-grid">
+                    <div class="campo-grupo">
+                        <label for="empresa_terceirizada">Nome da Empresa:</label>
+                        <input type="text" id="empresa_terceirizada" name="empresa_terceirizada">
+                    </div>
+                    <div class="campo-grupo">
+                        <label for="servico_terceirizado">Serviço Realizado:</label>
+                        <input type="text" id="servico_terceirizado" name="servico_terceirizado">
+                    </div>
+                    <div class="campo-grupo">
+                        <label for="valor_cobrado_terceirizada">Valor Cobrado (R$):</label>
+                        <input type="text" id="valor_cobrado_terceirizada" name="valor_cobrado_terceirizada"
+                            placeholder="ex: 1500,00">
+                    </div>
+                    <div class="campo-grupo">
+                        <label for="valor_pago_terceirizada">Valor Pago (R$):</label>
+                        <input type="text" id="valor_pago_terceirizada" name="valor_pago_terceirizada"
+                            placeholder="ex: 1500,00">
+                    </div>
+                    <div class="campo-grupo">
+                        <label for="observacao_terceirizada">Observação:</label>
+                        <textarea id="observacao_terceirizada" name="observacao_terceirizada" rows="3"
+                            placeholder="Ex: Pagamento parcelado..."></textarea>
+                    </div>
+                    <div class="campo-grupo">
+                        <label for="comprovante_terceirizada">Comprovante Terceirizada:</label>
+                        <input type="file" id="comprovante_terceirizada" name="comprovante_terceirizada"
+                            accept=".pdf,.png,.jpg,.jpeg,.gif">
+                        <div id="preview-comprovante-terceirizada" class="preview-arquivo"></div>
+                        <input type="hidden" id="comprovante_terceirizada_url" name="comprovante_terceirizada_url">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Campos Comissão -->
+            <div id="camposComissao" class="secao-condicional">
+                <h3>💰 Dados da Comissão</h3>
+                <div class="campos-grid">
+                    <div class="campo-grupo">
+                        <label for="valor_comissao">Valor da Comissão (R$):</label>
+                        <input type="text" id="valor_comissao" name="valor_comissao" placeholder="ex: 500,00">
+                    </div>
+                    <div class="campo-grupo">
+                        <label for="comissao_paga">Status do Pagamento:</label>
+                        <select id="comissao_paga" name="comissao_paga">
+                            <option value="false">Não Pago</option>
+                            <option value="true">Pago</option>
+                        </select>
+                    </div>
+                    <div class="campo-grupo">
+                        <label for="data_vencimento_comissao">Data de Vencimento (5º dia útil):</label>
+                        <input type="text" id="data_vencimento_comissao" name="data_vencimento_comissao"
+                            placeholder="DD/MM/AAAA">
+                    </div>
+                    <div class="campo-grupo">
+                        <label for="comprovante_comissao">Comprovante de Pagamento da Comissão:</label>
+                        <input type="file" id="comprovante_comissao" name="comprovante_comissao"
+                            accept=".pdf,.png,.jpg,.jpeg,.gif">
+                        <div id="preview-comprovante-comissao" class="preview-arquivo"></div>
+                        <input type="hidden" id="comprovante_comissao_url" name="comprovante_comissao_url">
+                    </div>
+                    <div class="campo-grupo">
+                        <label for="observacao_comissao">Observação sobre Comissão:</label>
+                        <textarea id="observacao_comissao" name="observacao_comissao" rows="3"
+                            placeholder="Ex: Comissão referente à constituição..."></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <button type="submit">💾 Salvar Serviço</button>
+        </form>
+        <div id="mensagem" class="mensagem"></div>
+    </div>
+
+    <script>
+        // === UTILITÁRIOS ===
+        const formatarData = (input) => {
+            let v = input.value.replace(/\D/g, '');
+            if (v.length > 2) v = v.replace(/^(\d{2})(\d)/, '$1/$2');
+            if (v.length > 5) v = v.replace(/^(\d{2})\/(\d{2})(\d)/, '$1/$2/$3');
+            input.value = v.slice(0, 10);
+        };
+
+        const formatarMoeda = (input) => {
+            let v = input.value.replace(/[^\d]/g, '');
+            if (!v) {
+                input.value = '';
+                return;
+            }
+            v = (v / 100).toFixed(2).replace('.', ',').replace(/(\d)(?=(\d{3})+(?!\d))/g, '$1.');
+            input.value = v;
+        };
+
+        const parseMoeda = (valor) => {
+            if (!valor) return 0;
+            return parseFloat(valor.replace(/[^\d,]/g, '').replace(',', '.')) || 0;
+        };
+
+        // === CONTROLE DE SEÇÕES CONDICIONAIS ===
+        const toggleSecao = (selectId, secaoId) => {
+            const select = document.getElementById(selectId);
+            const secao = document.getElementById(secaoId);
+            if (!select || !secao) return;
+
+            if (select.value === 'true') {
+                secao.style.display = 'block';
+            } else {
+                secao.style.display = 'none';
+                const inputs = secao.querySelectorAll('input, textarea, select');
+                inputs.forEach(el => {
+                    if (el.type === 'checkbox' || el.type === 'radio') {
+                        el.checked = false;
+                    } else if (el.tagName === 'SELECT') {
+                        el.selectedIndex = 0;
+                    } else {
+                        el.value = '';
+                    }
+                });
+                const previews = secao.querySelectorAll('.preview-arquivo');
+                previews.forEach(p => p.innerHTML = '');
+            }
+        };
+
+        // === UPLOAD DE ARQUIVOS ===
+        const setupUpload = (inputId, urlId, previewId) => {
+            const input = document.getElementById(inputId);
+            if (!input) return;
+
+            input.addEventListener('change', async (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+
+                const tiposValidos = ['application/pdf', 'image/png', 'image/jpeg', 'image/jpg', 'image/gif'];
+                if (!tiposValidos.includes(file.type)) {
+                    alert('Tipo não permitido. Use PDF, PNG, JPG ou GIF.');
+                    e.target.value = '';
+                    return;
+                }
+
+                const formData = new FormData();
+                formData.append('file', file);
+
+                try {
+                    const res = await fetch('/upload_comprovante', { method: 'POST', body: formData });
+                    const result = await res.json();
+
+                    if (res.ok && result.url) {
+                        document.getElementById(urlId).value = result.url;
+                        document.getElementById(previewId).innerHTML = `
+                            ✅ Arquivo: <strong>${file.name}</strong><br>
+                            <a href="${result.url}" target="_blank" class="link-preview">Visualizar</a>
+                        `;
+                    } else {
+                        alert('Erro ao enviar comprovante: ' + (result.erro || 'Erro desconhecido'));
+                    }
+                } catch (err) {
+                    console.error('Erro de conexão:', err);
+                    alert('Erro de conexão ao enviar comprovante.');
+                }
+            });
+        };
+
+        // === INICIALIZAÇÃO ===
+        document.addEventListener('DOMContentLoaded', async () => {
+            // Máscaras
+            ['data', 'data_vencimento', 'data_vencimento_comissao'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.addEventListener('input', () => formatarData(el));
+            });
+
+            ['valor', 'valor_pago', 'valor_cobrado_terceirizada', 'valor_pago_terceirizada', 'valor_comissao'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.addEventListener('input', () => formatarMoeda(el));
+            });
+
+            // Controle de seções
+            document.getElementById('terceirizado')?.addEventListener('change', () =>
+                toggleSecao('terceirizado', 'camposTerceirizado')
+            );
+            document.getElementById('gera_comissao')?.addEventListener('change', () =>
+                toggleSecao('gera_comissao', 'camposComissao')
+            );
+
+            // Carregar dados para edição
+            const params = new URLSearchParams(window.location.search);
+            const editarId = params.get('editar');
+            if (editarId) {
+                try {
+                    const res = await fetch(`/servico/${editarId}`);
+                    if (!res.ok) throw new Error('Serviço não encontrado');
+                    const servico = await res.json();
+
+                    // Preencher campos principais
+                    const campos = ['prestador', 'empresas', 'tipo_servico', 'forma_pagamento', 'observacao'];
+                    campos.forEach(c => {
+                        const el = document.getElementById(c);
+                        if (el) el.value = servico[c] || '';
+                    });
+
+                    // Datas
+                    const formatarDataBR = (dateStr) => {
+                        if (!dateStr) return '';
+                        const [ano, mes, dia] = dateStr.split('-');
+                        return `${dia.padStart(2, '0')}/${mes.padStart(2, '0')}/${ano}`;
+                    };
+                    document.getElementById('data').value = formatarDataBR(servico.data);
+                    document.getElementById('data_vencimento').value = formatarDataBR(servico.data_vencimento);
+                    document.getElementById('data_vencimento_comissao').value = formatarDataBR(servico.data_vencimento_comissao);
+
+                    // Valores
+                    const formatarValor = (num) => num ? parseFloat(num).toFixed(2).replace('.', ',') : '';
+                    document.getElementById('valor').value = formatarValor(servico.valor);
+                    document.getElementById('valor_pago').value = formatarValor(servico.valor_pago) || '';
+                    document.getElementById('valor_cobrado_terceirizada').value = formatarValor(servico.valor_cobrado_terceirizada);
+                    document.getElementById('valor_pago_terceirizada').value = formatarValor(servico.valor_pago_terceirizada);
+                    document.getElementById('valor_comissao').value = formatarValor(servico.valor_comissao);
+
+                    // Booleanos
+                    document.getElementById('terceirizado').value = servico.terceirizado ? 'true' : 'false';
+                    document.getElementById('gera_comissao').value = servico.gera_comissao ? 'true' : 'false';
+                    document.getElementById('comissao_paga').value = servico.comissao_paga ? 'true' : 'false';
+
+                    // URLs
+                    document.getElementById('comprovante_url').value = servico.comprovante_url || '';
+                    document.getElementById('comprovante_terceirizada_url').value = servico.comprovante_terceirizada_url || '';
+                    document.getElementById('comprovante_comissao_url').value = servico.comprovante_comissao_url || '';
+
+                    // Pré-visualizações
+                    if (servico.comprovante_url) {
+                        document.getElementById('preview-comprovante').innerHTML = `
+                            ✅ Arquivo carregado<br>
+                            <a href="${servico.comprovante_url}" target="_blank" class="link-preview">Visualizar</a>
+                        `;
+                    }
+                    if (servico.comprovante_terceirizada_url) {
+                        document.getElementById('preview-comprovante-terceirizada').innerHTML = `
+                            ✅ Arquivo carregado<br>
+                            <a href="${servico.comprovante_terceirizada_url}" target="_blank" class="link-preview">Visualizar</a>
+                        `;
+                    }
+                    if (servico.comprovante_comissao_url) {
+                        document.getElementById('preview-comprovante-comissao').innerHTML = `
+                            ✅ Arquivo carregado<br>
+                            <a href="${servico.comprovante_comissao_url}" target="_blank" class="link-preview">Visualizar</a>
+                        `;
+                    }
+
+                    // Ativar seções
+                    toggleSecao('terceirizado', 'camposTerceirizado');
+                    toggleSecao('gera_comissao', 'camposComissao');
+                } catch (err) {
+                    console.error('Erro ao carregar serviço:', err);
+                    alert('Erro ao carregar dados para edição.');
+                }
+            }
+
+            // Configurar uploads
+            setupUpload('comprovante', 'comprovante_url', 'preview-comprovante');
+            setupUpload('comprovante_terceirizada', 'comprovante_terceirizada_url', 'preview-comprovante-terceirizada');
+            setupUpload('comprovante_comissao', 'comprovante_comissao_url', 'preview-comprovante-comissao');
+
+            // Submissão
+            document.getElementById('formServico').addEventListener('submit', async (e) => {
+                e.preventDefault();
+
+                const getVal = id => document.getElementById(id)?.value || '';
+                const getBool = id => document.getElementById(id)?.value === 'true';
+
+                const dados = {
+                    id: editarId ? parseInt(editarId, 10) : undefined,
+                    data: getVal('data'),
+                    prestador: getVal('prestador'),
+                    empresas: getVal('empresas'),
+                    tipo_servico: getVal('tipo_servico'),
+                    valor: parseMoeda(getVal('valor')),
+                    valor_pago: parseMoeda(getVal('valor_pago')),
+                    data_vencimento: getVal('data_vencimento'),
+                    forma_pagamento: getVal('forma_pagamento'),
+                    terceirizado: getBool('terceirizado'),
+                    gera_comissao: getBool('gera_comissao'),
+                    observacao: getVal('observacao'),
+                    comprovante_url: getVal('comprovante_url'),
+                    // Terceirizados
+                    empresa_terceirizada: getVal('empresa_terceirizada'),
+                    servico_terceirizado: getVal('servico_terceirizado'),
+                    valor_cobrado_terceirizada: parseMoeda(getVal('valor_cobrado_terceirizada')),
+                    valor_pago_terceirizada: parseMoeda(getVal('valor_pago_terceirizada')),
+                    observacao_terceirizada: getVal('observacao_terceirizada'),
+                    comprovante_terceirizada_url: getVal('comprovante_terceirizada_url'),
+                    // Comissão
+                    valor_comissao: parseMoeda(getVal('valor_comissao')),
+                    comissao_paga: getBool('comissao_paga'),
+                    data_vencimento_comissao: getVal('data_vencimento_comissao'),
+                    comprovante_comissao_url: getVal('comprovante_comissao_url'),
+                    observacao_comissao: getVal('observacao_comissao')
+                };
+
+                try {
+                    const res = await fetch('/salvar', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(dados)
+                    });
+
+                    const result = await res.json();
+                    const msgEl = document.getElementById('mensagem');
+                    msgEl.textContent = result.mensagem || (res.ok ? 'Salvo com sucesso!' : 'Erro ao salvar.');
+                    msgEl.className = `mensagem ${res.ok ? 'sucesso' : 'erro'}`;
+                    msgEl.style.display = 'block';
+
+                    if (res.ok) {
+                        setTimeout(() => msgEl.style.display = 'none', 3000);
+                    }
+                } catch (err) {
+                    console.error('Erro de rede:', err);
+                    alert('Erro de conexão. Verifique o servidor.');
+                }
+            });
+        });
+    </script>
+</body>
+
+</html>

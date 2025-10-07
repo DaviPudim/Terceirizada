@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Serviços Cadastrados</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body>
+    <div class="container">
+        <h2>📋 Serviços Cadastrados</h2>
+        <a href="/" class="btn-voltar">← Voltar para Dashboard</a>
+
+        <!-- Filtros -->
+        <div class="painel-filtros">
+            <h3>🔍 Filtros</h3>
+            <div class="filtros-grid">
+                <div class="campo-filtro">
+                    <label for="filtroStatus">Status</label>
+                    <select id="filtroStatus">
+                        <option value="">Todos</option>
+                        <option value="Pago">Pago</option>
+                        <option value="Pendente">Pendente</option>
+                        <option value="Em Análise">Em Análise</option>
+                    </select>
+                </div>
+                <div class="campo-filtro">
+                    <label for="filtroPrestador">Prestador</label>
+                    <input type="text" id="filtroPrestador" placeholder="Digite parte do nome...">
+                </div>
+                <div class="campo-filtro">
+                    <label for="filtroData">Data do Contrato</label>
+                    <input type="text" id="filtroData" placeholder="DD/MM/AAAA">
+                </div>
+                <div class="campo-filtro botoes-filtro">
+                    <button id="btnFiltrar" class="btn-filtro-aplicar">Filtrar</button>
+                    <button id="btnLimparFiltros" class="btn-filtro-limpar">Limpar</button>
+                </div>
+                <div class="campo-filtro">
+                    <button id="btnExportar" class="btn-exportar">📥 Exportar para Excel</button>
+                </div>
+            </div>
+        </div>
+
+        <table id="tabelaServicos">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Data Contrato</th>
+                    <th>Prestador</th>
+                    <th>Tipo Serviço</th>
+                    <th>Valor Serviço</th>
+                    <th>Valor Pago</th>
+                    <th>Status</th>
+                    <th>Forma Pgto</th>
+                    <th>Observação</th>
+                    <th>Comprovante</th>
+                    <th>Terceirizado</th>
+                    <th>Comissão</th>
+                    <th>Margem</th>
+                    <th>Ações</th>
+                </tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+
+    <!-- Modal de Edição -->
+    <div id="modalEdicao" class="modal">
+        <div class="modal-conteudo">
+            <h2>✏️ Editar Serviço</h2>
+            <span id="fecharModal" class="fechar-modal">&times;</span>
+            <form id="formEdicao">
+                <input type="hidden" id="edicaoId">
+                <div class="campos-grid edicao-grid">
+                    <!-- Campos principais -->
+                    <div class="campo-grupo"><label for="edicaoData">Data do Contrato (DD/MM/AAAA):</label><input
+                            type="text" id="edicaoData" required placeholder="ex: 02/02/2025"></div>
+                    <div class="campo-grupo"><label for="edicaoPrestador">Prestador:</label><input type="text"
+                            id="edicaoPrestador" required></div>
+                    <div class="campo-grupo"><label for="edicaoEmpresas">CNPJ/CPF:</label><input type="text"
+                            id="edicaoEmpresas" required></div>
+                    <div class="campo-grupo"><label for="edicaoTipoServico">Tipo de Serviço:</label>
+                        <select id="edicaoTipoServico" required>
+                            <option value="">Selecione</option>
+                            <option value="Constituição">Constituição</option>
+                            <option value="Baixa">Baixa</option>
+                            <option value="IR">IR (Imposto de Renda)</option>
+                            <option value="Alteração">Alteração</option>
+                        </select>
+                    </div>
+                    <div class="campo-grupo"><label for="edicaoValor">Valor do Serviço (R$):</label><input type="text"
+                            id="edicaoValor" required placeholder="ex: 2500,00"></div>
+                    <div class="campo-grupo"><label for="edicaoValorPago">Valor Pago (R$):</label><input type="text"
+                            id="edicaoValorPago" placeholder="ex: 2500,00"></div>
+                    <div class="campo-grupo"><label for="edicaoDataVencimento">Data de Vencimento
+                            (DD/MM/AAAA):</label><input type="text" id="edicaoDataVencimento" required
+                            placeholder="ex: 10/04/2025"></div>
+                    <div class="campo-grupo"><label for="edicaoFormaPagamento">Forma de Pagamento:</label>
+                        <select id="edicaoFormaPagamento" required>
+                            <option value="">Selecione</option>
+                            <option value="PIX">PIX</option>
+                            <option value="TED">TED</option>
+                            <option value="Boleto">Boleto</option>
+                        </select>
+                    </div>
+                    <div class="campo-grupo"><label for="edicaoTerceirizado">Serviço Terceirizado?</label>
+                        <select id="edicaoTerceirizado" required>
+                            <option value="false">Não</option>
+                            <option value="true">Sim</option>
+                        </select>
+                    </div>
+                    <div class="campo-grupo" style="grid-column:1/-1;"><label for="edicaoObservacao">Observação
+                            (opcional):</label><textarea id="edicaoObservacao" rows="3"></textarea></div>
+                    <div class="campo-grupo" style="grid-column:1/-1;"><label>Comprovante de Pagamento:</label>
+                        <div class="grupo-comprovante">
+                            <span id="edicaoComprovanteAtual"></span>
+                            <input type="file" id="edicaoComprovante" accept=".pdf,.png,.jpg,.jpeg">
+                            <input type="hidden" id="edicaoComprovanteUrl">
+                            <div id="previewEdicaoComprovante" class="preview-arquivo"></div>
+                        </div>
+                    </div>
+
+                    <!-- Campos Terceirizados -->
+                    <div id="camposTerceirizadoEdicao" class="secao-condicional edicao-terceirizado">
+                        <h3>🏢 Empresa Terceirizada</h3>
+                        <div class="campos-grid">
+                            <div class="campo-grupo"><label for="edicaoEmpresaTerceirizada">Nome da
+                                    Empresa:</label><input type="text" id="edicaoEmpresaTerceirizada"></div>
+                            <div class="campo-grupo"><label for="edicaoServicoTerceirizado">Serviço
+                                    Realizado:</label><input type="text" id="edicaoServicoTerceirizado"></div>
+                            <div class="campo-grupo"><label for="edicaoValorCobradoTerceirizada">Valor Cobrado
+                                    (R$):</label><input type="text" id="edicaoValorCobradoTerceirizada"
+                                    placeholder="ex: 1500,00"></div>
+                            <div class="campo-grupo"><label for="edicaoValorPagoTerceirizada">Valor Pago
+                                    (R$):</label><input type="text" id="edicaoValorPagoTerceirizada"
+                                    placeholder="ex: 1500,00"></div>
+                            <div class="campo-grupo" style="grid-column:1/-1;"><label
+                                    for="edicaoObservacaoTerceirizada">Observação:</label><textarea
+                                    id="edicaoObservacaoTerceirizada" rows="3"></textarea></div>
+                            <div class="campo-grupo" style="grid-column:1/-1;"><label>Comprovante Terceirizada:</label>
+                                <div class="grupo-comprovante">
+                                    <span id="edicaoComprovanteTerceirizadaAtual"></span>
+                                    <input type="file" id="edicaoComprovanteTerceirizada" accept=".pdf,.png,.jpg,.jpeg">
+                                    <input type="hidden" id="edicaoComprovanteTerceirizadaUrl">
+                                    <div id="previewEdicaoComprovanteTerceirizada" class="preview-arquivo"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="botoes-modal">
+                    <button type="submit" class="btn-modal-salvar">💾 Salvar Alterações</button>
+                    <button type="button" id="btnCancelarEdicao" class="btn-modal-cancelar">Cancelar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal de Terceirização -->
+    <div id="modalTerceirizado" class="modal">
+        <div class="modal-conteudo">
+            <h2>🏢 Detalhes da Terceirização</h2>
+            <span id="fecharModalTerceirizado" class="fechar-modal">&times;</span>
+            <div id="conteudoTerceirizado"></div>
+            <div class="botoes-modal">
+                <button id="btnFecharTerceirizado" class="btn-modal-cancelar">Fechar</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal de Comissão -->
+    <div id="modalComissao" class="modal">
+        <div class="modal-conteudo">
+            <h2>💰 Detalhes da Comissão</h2>
+            <span id="fecharModalComissao" class="fechar-modal">&times;</span>
+            <div id="conteudoComissao"></div>
+            <div class="botoes-modal">
+                <button id="btnFecharComissao" class="btn-modal-cancelar">Fechar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // === UTILITÁRIOS ===
+        const mascaraData = (i) => {
+            let v = i.value.replace(/\D/g, '');
+            if (v.length > 2) v = v.replace(/^(\d{2})(\d)/, '$1/$2');
+            if (v.length > 5) v = v.replace(/^(\d{2})\/(\d{2})(\d)/, '$1/$2/$3');
+            i.value = v.length > 10 ? v.slice(0, 10) : v;
+        };
+
+        const mascaraMoeda = (i) => {
+            let v = i.value.replace(/[^\d]/g, '');
+            if (!v) {
+                i.value = '';
+                return;
+            }
+            v = (v / 100).toFixed(2).replace('.', ',').replace(/(\d)(?=(\d{3})+(?!\d))/g, "$1.");
+            i.value = v;
+        };
+
+        const removeMascaraMoeda = (valor) => parseFloat(valor.replace(/[^\d,]/g, '').replace(',', '.')) || 0;
+        const formatarDataParaExibicao = (dataIso) => {
+            if (!dataIso) return '';
+            const [ano, mes, dia] = dataIso.split('-');
+            return `${dia}/${mes}/${ano}`;
+        };
+
+        // === VARIÁVEIS GLOBAIS ===
+        let todosServicos = [];
+
+        // === FUNÇÕES PRINCIPAIS ===
+        async function carregarServicos() {
+            try {
+                const res = await fetch('/listar');
+                todosServicos = await res.json();
+                aplicarFiltros();
+            } catch (err) {
+                console.error('Erro ao carregar serviços:', err);
+                document.querySelector('tbody').innerHTML = '<tr><td colspan="14">Erro ao carregar dados.</td></tr>';
+            }
+        }
+
+        function aplicarFiltros() {
+            const status = document.getElementById('filtroStatus').value;
+            const prestador = document.getElementById('filtroPrestador').value.toLowerCase();
+            const dataFiltro = document.getElementById('filtroData').value;
+
+            const filtrados = todosServicos.filter(s => {
+                const matchStatus = !status || s.status === status;
+                const matchPrestador = !prestador || (s.prestador && s.prestador.toLowerCase().includes(prestador));
+                const matchData = !dataFiltro || s.data === dataFiltro;
+                return matchStatus && matchPrestador && matchData;
+            });
+
+            renderizarTabela(filtrados);
+        }
+
+        function renderizarTabela(servicos) {
+            const tbody = document.querySelector('tbody');
+            if (servicos.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="14">Nenhum serviço encontrado.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = servicos.map(s => {
+                const valorServico = parseFloat(s.valor || 0);
+                const valorPago = parseFloat(s.valor_pago || 0);
+                const valorCobradoTerceirizada = s.terceirizado ? parseFloat(s.valor_cobrado_terceirizada || 0) : 0;
+                const margem = valorServico - valorCobradoTerceirizada;
+
+                return `
+                    <tr>
+                        <td>${s.id}</td>
+                        <td>${s.data}</td>
+                        <td>${s.prestador}</td>
+                        <td>${s.tipo_servico}</td>
+                        <td>R$ ${valorServico.toFixed(2).replace('.', ',')}</td>
+                        <td>R$ ${valorPago.toFixed(2).replace('.', ',')}</td>
+                        <td><span class="status-${s.status.toLowerCase().replace(/\s+/g, '-')}">${s.status}</span></td>
+                        <td>${s.forma_pagamento}</td>
+                        <td>${s.observacao || '-'}</td>
+                        <td>${s.comprovante_url ? '<a href="' + s.comprovante_url + '" target="_blank" class="link-preview">Ver</a>' : '-'}</td>
+                        <td>${s.terceirizado ? 'Sim' : 'Não'}</td>
+                        <td>${s.gera_comissao ? (s.comissao_paga ? 'Paga' : 'Pendente') : 'Não'}</td>
+                        <td>R$ ${margem.toFixed(2).replace('.', ',')}</td>
+                        <td>
+                            <button class="btn-editar" data-id="${s.id}">✏️ Editar</button>
+                            ${s.terceirizado ? '<button class="btn-terceirizado" data-id="' + s.id + '">🏢 Ver</button>' : ''}
+                            ${s.gera_comissao ? '<button class="btn-comissao" data-id="' + s.id + '">💰 Ver Comissão</button>' : ''}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+
+            // Adicionar listeners
+            document.querySelectorAll('.btn-editar').forEach(btn => {
+                btn.addEventListener('click', () => abrirModalEdicao(btn.dataset.id));
+            });
+            document.querySelectorAll('.btn-terceirizado').forEach(btn => {
+                btn.addEventListener('click', () => abrirModalTerceirizado(btn.dataset.id));
+            });
+            document.querySelectorAll('.btn-comissao').forEach(btn => {
+                btn.addEventListener('click', () => abrirModalComissao(btn.dataset.id));
+            });
+        }
+
+        async function abrirModalEdicao(id) {
+            try {
+                const res = await fetch(`/servico/${id}`);
+                const servico = await res.json();
+
+                document.getElementById('edicaoId').value = servico.id;
+                document.getElementById('edicaoData').value = servico.data;
+                document.getElementById('edicaoPrestador').value = servico.prestador;
+                document.getElementById('edicaoEmpresas').value = servico.empresas;
+                document.getElementById('edicaoTipoServico').value = servico.tipo_servico;
+                document.getElementById('edicaoValor').value = parseFloat(servico.valor).toFixed(2).replace('.', ',');
+                document.getElementById('edicaoValorPago').value = parseFloat(servico.valor_pago).toFixed(2).replace('.', ',');
+                document.getElementById('edicaoDataVencimento').value = servico.data_vencimento;
+                document.getElementById('edicaoFormaPagamento').value = servico.forma_pagamento;
+                document.getElementById('edicaoTerceirizado').value = servico.terceirizado ? 'true' : 'false';
+                document.getElementById('edicaoObservacao').value = servico.observacao || '';
+                document.getElementById('edicaoComprovanteUrl').value = servico.comprovante_url || '';
+
+                if (servico.comprovante_url) {
+                    document.getElementById('edicaoComprovanteAtual').innerHTML = `Comprovante atual: <a href="${servico.comprovante_url}" target="_blank" class="link-preview">Ver</a>`;
+                } else {
+                    document.getElementById('edicaoComprovanteAtual').textContent = '';
+                }
+
+                // Campos terceirizados
+                if (servico.terceirizado) {
+                    document.getElementById('edicaoEmpresaTerceirizada').value = servico.empresa_terceirizada || '';
+                    document.getElementById('edicaoServicoTerceirizado').value = servico.servico_terceirizado || '';
+                    document.getElementById('edicaoValorCobradoTerceirizada').value = parseFloat(servico.valor_cobrado_terceirizada).toFixed(2).replace('.', ',');
+                    document.getElementById('edicaoValorPagoTerceirizada').value = parseFloat(servico.valor_pago_terceirizada).toFixed(2).replace('.', ',');
+                    document.getElementById('edicaoObservacaoTerceirizada').value = servico.observacao_terceirizada || '';
+                    document.getElementById('edicaoComprovanteTerceirizadaUrl').value = servico.comprovante_terceirizada_url || '';
+
+                    if (servico.comprovante_terceirizada_url) {
+                        document.getElementById('edicaoComprovanteTerceirizadaAtual').innerHTML = `Comprovante atual: <a href="${servico.comprovante_terceirizada_url}" target="_blank" class="link-preview">Ver</a>`;
+                    } else {
+                        document.getElementById('edicaoComprovanteTerceirizadaAtual').textContent = '';
+                    }
+                }
+                toggleCamposTerceirizadoEdicao();
+                document.getElementById('modalEdicao').style.display = 'block';
+            } catch (err) {
+                alert('Erro ao carregar serviço para edição.');
+                console.error(err);
+            }
+        }
+
+        function abrirModalTerceirizado(id) {
+            const servico = todosServicos.find(s => s.id == id);
+            if (!servico?.terceirizado) return;
+
+            document.getElementById('conteudoTerceirizado').innerHTML = `
+                <p><strong>Empresa:</strong> ${servico.empresa_terceirizada || '-'}</p>
+                <p><strong>Serviço:</strong> ${servico.servico_terceirizado || '-'}</p>
+                <p><strong>Valor Cobrado:</strong> R$ ${parseFloat(servico.valor_cobrado_terceirizada || 0).toFixed(2).replace('.', ',')}</p>
+                <p><strong>Valor Pago:</strong> R$ ${parseFloat(servico.valor_pago_terceirizada || 0).toFixed(2).replace('.', ',')}</p>
+                <p><strong>Observação:</strong> ${servico.observacao_terceirizada || '-'}</p>
+                ${servico.comprovante_terceirizada_url ? `<p><a href="${servico.comprovante_terceirizada_url}" target="_blank" class="link-preview">Comprovante</a></p>` : ''}
+            `;
+            document.getElementById('modalTerceirizado').style.display = 'block';
+        }
+
+        function abrirModalComissao(id) {
+            const servico = todosServicos.find(s => s.id == id);
+            if (!servico?.gera_comissao) return;
+
+            document.getElementById('conteudoComissao').innerHTML = `
+                <p><strong>Valor da Comissão:</strong> R$ ${parseFloat(servico.valor_comissao || 0).toFixed(2).replace('.', ',')}</p>
+                <p><strong>Status:</strong> ${servico.comissao_paga ? '✅ Paga' : '⏳ Pendente'}</p>
+                <p><strong>Data de Vencimento:</strong> ${servico.data_vencimento_comissao || '-'}</p>
+                <p><strong>Observação:</strong> ${servico.observacao_comissao || '-'}</p>
+                ${servico.comprovante_comissao_url ? `<p><a href="${servico.comprovante_comissao_url}" target="_blank" class="link-preview">Comprovante de Pagamento</a></p>` : ''}
+            `;
+            document.getElementById('modalComissao').style.display = 'block';
+        }
+
+        function toggleCamposTerceirizadoEdicao() {
+            const container = document.getElementById('camposTerceirizadoEdicao');
+            const valor = document.getElementById('edicaoTerceirizado').value;
+            container.style.display = valor === 'true' ? 'block' : 'none';
+        }
+
+        // === EVENTOS ===
+        document.addEventListener('DOMContentLoaded', () => {
+            // Máscaras
+            ['edicaoData', 'edicaoDataVencimento', 'filtroData'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.addEventListener('input', () => mascaraData(el));
+            });
+            ['edicaoValor', 'edicaoValorPago', 'edicaoValorCobradoTerceirizada', 'edicaoValorPagoTerceirizada'].forEach(id => {
+                const el = document.getElementById(id);
+                if (el) el.addEventListener('input', () => mascaraMoeda(el));
+            });
+
+            // Modais
+            document.getElementById('fecharModal').onclick = () => document.getElementById('modalEdicao').style.display = 'none';
+            document.getElementById('btnCancelarEdicao').onclick = () => document.getElementById('modalEdicao').style.display = 'none';
+            document.getElementById('fecharModalTerceirizado').onclick = () => document.getElementById('modalTerceirizado').style.display = 'none';
+            document.getElementById('btnFecharTerceirizado').onclick = () => document.getElementById('modalTerceirizado').style.display = 'none';
+            document.getElementById('fecharModalComissao').onclick = () => document.getElementById('modalComissao').style.display = 'none';
+            document.getElementById('btnFecharComissao').onclick = () => document.getElementById('modalComissao').style.display = 'none';
+
+            window.onclick = (e) => {
+                if (e.target.id === 'modalEdicao') document.getElementById('modalEdicao').style.display = 'none';
+                if (e.target.id === 'modalTerceirizado') document.getElementById('modalTerceirizado').style.display = 'none';
+                if (e.target.id === 'modalComissao') document.getElementById('modalComissao').style.display = 'none';
+            };
+
+            // Uploads na edição
+            setupUploadEdicao('edicaoComprovante', 'edicaoComprovanteUrl', 'previewEdicaoComprovante');
+            setupUploadEdicao('edicaoComprovanteTerceirizada', 'edicaoComprovanteTerceirizadaUrl', 'previewEdicaoComprovanteTerceirizada');
+
+            // Filtros e exportação
+            document.getElementById('btnFiltrar').onclick = aplicarFiltros;
+            document.getElementById('btnLimparFiltros').onclick = () => {
+                document.getElementById('filtroStatus').value = '';
+                document.getElementById('filtroPrestador').value = '';
+                document.getElementById('filtroData').value = '';
+                aplicarFiltros();
+            };
+            document.getElementById('btnExportar').onclick = () => window.location.href = '/exportar';
+
+            // Terceirizado toggle
+            document.getElementById('edicaoTerceirizado').addEventListener('change', toggleCamposTerceirizadoEdicao);
+
+            // Carregar dados
+            carregarServicos();
+        });
+
+        // Upload na edição
+        function setupUploadEdicao(inputId, urlId, previewId) {
+            const input = document.getElementById(inputId);
+            if (!input) return;
+
+            input.addEventListener('change', async (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+
+                const tiposValidos = ['application/pdf', 'image/png', 'image/jpeg', 'image/jpg', 'image/gif'];
+                if (!tiposValidos.includes(file.type)) {
+                    alert('Tipo não permitido. Use PDF, PNG, JPG ou GIF.');
+                    e.target.value = '';
+                    return;
+                }
+
+                const formData = new FormData();
+                formData.append('file', file);
+
+                try {
+                    const res = await fetch('/upload_comprovante', { method: 'POST', body: formData });
+                    const result = await res.json();
+
+                    if (res.ok && result.url) {
+                        document.getElementById(urlId).value = result.url;
+                        document.getElementById(previewId).innerHTML = `
+                            ✅ Arquivo: <strong>${file.name}</strong><br>
+                            <a href="${result.url}" target="_blank" class="link-preview">Visualizar</a>
+                        `;
+                    } else {
+                        alert('Erro ao enviar comprovante: ' + (result.erro || 'Erro desconhecido'));
+                    }
+                } catch (err) {
+                    console.error('Erro de conexão:', err);
+                    alert('Erro de conexão ao enviar comprovante.');
+                }
+            });
+        }
+
+        // Submissão do formulário de edição
+        document.getElementById('formEdicao')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const getVal = id => document.getElementById(id)?.value || '';
+            const getBool = id => document.getElementById(id)?.value === 'true';
+
+            const dados = {
+                id: parseInt(getVal('edicaoId')),
+                data: getVal('edicaoData'),
+                prestador: getVal('edicaoPrestador'),
+                empresas: getVal('edicaoEmpresas'),
+                tipo_servico: getVal('edicaoTipoServico'),
+                valor: removeMascaraMoeda(getVal('edicaoValor')),
+                valor_pago: removeMascaraMoeda(getVal('edicaoValorPago')),
+                data_vencimento: getVal('edicaoDataVencimento'),
+                forma_pagamento: getVal('edicaoFormaPagamento'),
+                terceirizado: getBool('edicaoTerceirizado'),
+                gera_comissao: false,
+                observacao: getVal('edicaoObservacao'),
+                comprovante_url: getVal('edicaoComprovanteUrl'),
+                // Terceirizados
+                empresa_terceirizada: getVal('edicaoEmpresaTerceirizada'),
+                servico_terceirizado: getVal('edicaoServicoTerceirizado'),
+                valor_cobrado_terceirizada: removeMascaraMoeda(getVal('edicaoValorCobradoTerceirizada')),
+                valor_pago_terceirizada: removeMascaraMoeda(getVal('edicaoValorPagoTerceirizada')),
+                observacao_terceirizada: getVal('edicaoObservacaoTerceirizada'),
+                comprovante_terceirizada_url: getVal('edicaoComprovanteTerceirizadaUrl'),
+                // Comissão (não editável aqui)
+                valor_comissao: 0,
+                comissao_paga: false,
+                data_vencimento_comissao: '',
+                observacao_comissao: ''
+            };
+
+            try {
+                const res = await fetch('/salvar', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(dados)
+                });
+
+                const result = await res.json();
+                alert(result.mensagem || (res.ok ? 'Salvo com sucesso!' : 'Erro ao salvar.'));
+
+                if (res.ok) {
+                    document.getElementById('modalEdicao').style.display = 'none';
+                    carregarServicos(); // Recarregar tabela
+                }
+            } catch (err) {
+                console.error('Erro de rede:', err);
+                alert('Erro de conexão. Verifique o servidor.');
+            }
+        });
+    </script>
+</body>
+
+</html>

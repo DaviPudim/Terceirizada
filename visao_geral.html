@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Visão Geral - Gráficos Futuristas</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <!-- ✅ Corrigido: removidos espaços extras na URL -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;700&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="tela-visao-geral">
+    <div class="container-graficos">
+        <a href="/" class="btn-voltar-futurista">← Voltar</a>
+        <div class="header-section">
+            <h1>🚀 DASHBOARD FUTURISTA</h1>
+            <p class="subtitulo-futurista">
+                Análise Inteligente de Serviços e Comissões
+            </p>
+        </div>
+        <div class="graficos-grid">
+            <div class="grafico-card">
+                <h2>📊 SERVIÇOS POR STATUS</h2>
+                <div class="stats-badge" id="badgeStatus">Carregando...</div>
+                <div class="grafico-container">
+                    <div class="loading" id="loadingStatus">Carregando dados</div>
+                    <canvas id="graficoStatus" style="display: none;"></canvas>
+                </div>
+            </div>
+            <div class="grafico-card">
+                <h2>💳 FORMAS DE PAGAMENTO</h2>
+                <div class="stats-badge" id="badgeFormaPgto">Carregando...</div>
+                <div class="grafico-container">
+                    <div class="loading" id="loadingFormaPgto">Carregando dados</div>
+                    <canvas id="graficoFormaPgto" style="display: none;"></canvas>
+                </div>
+            </div>
+            <div class="grafico-card">
+                <h2>💰 VALORES POR STATUS</h2>
+                <div class="stats-badge" id="badgeValores">Carregando...</div>
+                <div class="grafico-container">
+                    <div class="loading" id="loadingValores">Carregando dados</div>
+                    <canvas id="graficoValores" style="display: none;"></canvas>
+                </div>
+            </div>
+            <div class="grafico-card">
+                <h2>📈 MARGEM DE LUCRO</h2>
+                <div class="stats-badge" id="badgeMargem">Carregando...</div>
+                <div class="grafico-container">
+                    <div class="loading" id="loadingMargem">Carregando dados</div>
+                    <canvas id="graficoMargem" style="display: none;"></canvas>
+                </div>
+            </div>
+            <div class="grafico-card">
+                <h2>💼 COMISSÕES A RECEBER</h2>
+                <div class="stats-badge" id="badgeComissoes">Carregando...</div>
+                <div class="grafico-container">
+                    <div class="loading" id="loadingComissoes">Carregando dados</div>
+                    <canvas id="graficoComissoes" style="display: none;"></canvas>
+                </div>
+            </div>
+            <div class="grafico-card">
+                <h2>🔍 MARGEM POR SERVIÇO</h2>
+                <div class="stats-badge" id="badgeMargemDetalhada">Carregando...</div>
+                <div class="grafico-container">
+                    <div class="loading" id="loadingMargemDetalhada">Carregando dados</div>
+                    <canvas id="graficoMargemDetalhada" style="display: none;"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let graficos = {};
+
+        function mostrarGrafico(canvasId) {
+            const canvas = document.getElementById(canvasId);
+            const loading = document.getElementById(`loading${canvasId.replace('grafico', '')}`);
+            if (loading) loading.style.display = 'none';
+            canvas.style.display = 'block';
+        }
+
+        function mostrarMensagemVazio(canvasId, mensagem) {
+            const canvas = document.getElementById(canvasId);
+            const loading = document.getElementById(`loading${canvasId.replace('grafico', '')}`);
+            if (loading) {
+                loading.textContent = mensagem;
+                loading.style.display = 'flex';
+            }
+            canvas.style.display = 'none';
+        }
+
+        async function carregarDadosGraficos() {
+            try {
+                const res = await fetch('/resumo');
+                const dados = await res.json();
+
+                // 1. Gráfico de Status
+                renderizarGraficoStatus(dados);
+                // 2. Formas de Pagamento
+                renderizarGraficoFormaPgto(dados);
+                // 3. Valores por Status
+                renderizarGraficoValores(dados);
+                // 4. Margem Total
+                renderizarGraficoMargem(dados);
+                // 5. Comissões
+                renderizarGraficoComissoes(dados);
+                // 6. Margem Detalhada
+                renderizarGraficoMargemDetalhada(dados);
+            } catch (err) {
+                console.error('Erro ao carregar dados para gráficos:', err);
+                document.querySelectorAll('.loading').forEach(el => {
+                    el.textContent = '❌ Erro ao carregar dados';
+                });
+            }
+        }
+
+        function renderizarGraficoStatus(dados) {
+            const ctx = document.getElementById('graficoStatus').getContext('2d');
+            const labels = ['Pago', 'Pendente', 'Em Análise'];
+            const valores = [dados.pago, dados.pendente, dados.em_analise];
+            
+            if (valores.every(v => v === 0)) {
+                mostrarMensagemVazio('graficoStatus', 'Nenhum serviço cadastrado.');
+                return;
+            }
+
+            graficos.status = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels,
+                    datasets: [{
+                        data: valores,
+                        backgroundColor: ['#2ecc71', '#e74c3c', '#f39c12'],
+                        borderWidth: 2,
+                        borderColor: '#00000020'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { position: 'bottom' },
+                        tooltip: { callbacks: { label: (item) => `${item.label}: ${item.raw}` } }
+                    }
+                }
+            });
+            mostrarGrafico('graficoStatus');
+            document.getElementById('badgeStatus').textContent = `Total: ${dados.total}`;
+        }
+
+        function renderizarGraficoFormaPgto(dados) {
+            const ctx = document.getElementById('graficoFormaPgto').getContext('2d');
+            const formaPgto = dados.forma_pagamento || {};
+            const labels = Object.keys(formaPgto);
+            const valores = Object.values(formaPgto);
+            
+            if (labels.length === 0) {
+                mostrarMensagemVazio('graficoFormaPgto', 'Nenhuma forma de pagamento registrada.');
+                return;
+            }
+
+            graficos.formaPgto = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: 'Quantidade',
+                        data: valores,
+                        backgroundColor: '#3498db',
+                        borderColor: '#2980b9',
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
+                    plugins: { legend: { display: false } }
+                }
+            });
+            mostrarGrafico('graficoFormaPgto');
+            document.getElementById('badgeFormaPgto').textContent = `Total: ${valores.reduce((a,b) => a+b, 0)}`;
+        }
+
+        function renderizarGraficoValores(dados) {
+            const ctx = document.getElementById('graficoValores').getContext('2d');
+            const labels = ['Pago', 'Pendente', 'Em Análise'];
+            const valores = [
+                dados.valor_pago,
+                dados.valor_pendente,
+                dados.valor_em_analise
+            ];
+            
+            if (valores.every(v => v === 0)) {
+                mostrarMensagemVazio('graficoValores', 'Nenhum valor registrado.');
+                return;
+            }
+
+            graficos.valores = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: 'Valor (R$)',
+                        data: valores,
+                        backgroundColor: ['#2ecc71', '#e74c3c', '#f39c12']
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: (value) => `R$ ${value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                            }
+                        }
+                    }
+                }
+            });
+            mostrarGrafico('graficoValores');
+            const total = valores.reduce((a,b) => a+b, 0);
+            document.getElementById('badgeValores').textContent = `Total: R$ ${total.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}`;
+        }
+
+        function renderizarGraficoMargem(dados) {
+            const ctx = document.getElementById('graficoMargem').getContext('2d');
+            const margem = dados.margem_total || 0;
+            
+            graficos.margem = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Margem Total'],
+                    datasets: [{
+                        data: [margem, Math.max(0, -margem)], // Se negativa, mostra perda
+                        backgroundColor: margem >= 0 ? ['#2ecc71', '#ecf0f1'] : ['#e74c3c', '#ecf0f1'],
+                        borderWidth: 2,
+                        borderColor: '#00000020'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    cutout: '70%',
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { callbacks: { label: () => `Margem: R$ ${margem.toFixed(2).replace('.', ',')}` } }
+                    }
+                }
+            });
+            mostrarGrafico('graficoMargem');
+            document.getElementById('badgeMargem').textContent = `R$ ${margem.toFixed(2).replace('.', ',')}`;
+        }
+
+        function renderizarGraficoComissoes(dados) {
+            const ctx = document.getElementById('graficoComissoes').getContext('2d');
+            const pagar = dados.comissoes_pagar || 0;
+            const pagas = dados.comissoes_pagas || 0;
+            const total = pagar + pagas;
+            
+            if (total === 0) {
+                mostrarMensagemVazio('graficoComissoes', 'Nenhuma comissão registrada.');
+                return;
+            }
+
+            graficos.comissoes = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['A Receber', 'Recebidas'],
+                    datasets: [{
+                        data: [pagar, pagas],
+                        backgroundColor: ['#e74c3c', '#2ecc71'],
+                        borderWidth: 2,
+                        borderColor: '#00000020'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: { position: 'bottom' },
+                        tooltip: {
+                            callbacks: {
+                                label: (item) => `${item.label}: R$ ${item.raw.toFixed(2).replace('.', ',')}`
+                            }
+                        }
+                    }
+                }
+            });
+            mostrarGrafico('graficoComissoes');
+            document.getElementById('badgeComissoes').textContent = `Total: R$ ${total.toFixed(2).replace('.', ',')}`;
+        }
+
+        function renderizarGraficoMargemDetalhada(dados) {
+            const ctx = document.getElementById('graficoMargemDetalhada').getContext('2d');
+            const margemDetalhada = dados.margem_detalhada || [];
+            
+            if (margemDetalhada.length === 0) {
+                mostrarMensagemVazio('graficoMargemDetalhada', 'Nenhum serviço para análise de margem.');
+                return;
+            }
+
+            // Limitar a 10 serviços para não poluir
+            const limite = Math.min(margemDetalhada.length, 10);
+            const dadosExibidos = margemDetalhada.slice(-limite); // os menores (piores margens)
+
+            const labels = dadosExibidos.map(d => d.rotulo);
+            const valores = dadosExibidos.map(d => d.margem);
+
+            graficos.margemDetalhada = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: 'Margem (R$)',
+                        data: valores,
+                        backgroundColor: valores.map(v => v >= 0 ? '#2ecc71' : '#e74c3c')
+                    }]
+                },
+                options: {
+                    indexAxis: 'y',
+                    responsive: true,
+                    scales: {
+                        x: {
+                            ticks: {
+                                callback: (value) => `R$ ${value.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`
+                            }
+                        }
+                    },
+                    plugins: { legend: { display: false } }
+                }
+            });
+            mostrarGrafico('graficoMargemDetalhada');
+            document.getElementById('badgeMargemDetalhada').textContent = `Serviços: ${margemDetalhada.length}`;
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            carregarDadosGraficos();
+        });
+    </script>
+</body>
+</html>

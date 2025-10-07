@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Controle Financeiro</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container tela-centralizada">
+        <div class="dashboard-header">
+            <h1>📊 Dashboard - Controle Financeiro de Serviços Terceirizados</h1>
+            <!-- Ícone de Sino com Badge -->
+            <div class="sino-container" id="sinoLembretes" role="button" aria-label="Notificações de lembretes" 
+                 aria-expanded="false" tabindex="0">
+                🔔
+                <div class="badge" id="badgeLembretes" aria-hidden="true">0</div>
+                <div class="dropdown-lembretes" id="dropdownLembretes" role="region" aria-label="Lembretes de vencimento">
+                    <h4>⚠️ Lembretes de Vencimento</h4>
+                    <ul id="listaLembretes">
+                        <li class="empty">🔄 Carregando lembretes...</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="botoes-dashboard">
+            <a href="/cadastro" class="btn-dashboard btn-cadastro">➕ Cadastrar Novo Serviço</a>
+            <a href="/listagem" class="btn-dashboard btn-listagem">📋 Ver Serviços Cadastrados</a>
+            <a href="/visao-geral" class="btn-dashboard btn-visao-geral">📊 Visão Geral (Gráficos)</a>
+        </div>
+    </div>
+
+    <script>
+        async function carregarLembretes() {
+            const lista = document.getElementById('listaLembretes');
+            const badge = document.getElementById('badgeLembretes');
+            const sino = document.getElementById('sinoLembretes');
+
+            lista.innerHTML = '<li class="empty">🔄 Carregando lembretes...</li>';
+
+            try {
+                const response = await fetch('/lembretes');
+                if (!response.ok) throw new Error('Erro na API');
+                const dados = await response.json();
+
+                if (dados.quantidade > 0) {
+                    badge.textContent = dados.quantidade;
+                    badge.style.display = 'flex';
+                    sino.setAttribute('aria-label', `Você tem ${dados.quantidade} lembretes de vencimento`);
+                    
+                    lista.innerHTML = '';
+                    dados.servicos.forEach(servico => {
+                        const li = document.createElement('li');
+                        li.textContent = `${servico.prestador} - ${servico.servico} (vence em ${servico.data_vencimento})`;
+                        lista.appendChild(li);
+                    });
+                } else {
+                    badge.style.display = 'none';
+                    lista.innerHTML = '<li class="empty">Nenhum lembrete no momento.</li>';
+                    sino.setAttribute('aria-label', 'Nenhum lembrete de vencimento');
+                }
+            } catch (error) {
+                console.error("Erro ao carregar lembretes:", error);
+                lista.innerHTML = '<li class="empty">❌ Erro ao carregar lembretes.</li>';
+                badge.style.display = 'none';
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            carregarLembretes();
+            setInterval(carregarLembretes, 5 * 60 * 1000); // a cada 5 min
+
+            const sino = document.getElementById('sinoLembretes');
+            const dropdown = document.getElementById('dropdownLembretes');
+
+            const toggleDropdown = () => {
+                const isExpanded = sino.getAttribute('aria-expanded') === 'true';
+                sino.setAttribute('aria-expanded', !isExpanded);
+                dropdown.classList.toggle('show', !isExpanded);
+            };
+
+            sino.addEventListener('click', toggleDropdown);
+            sino.addEventListener('keydown', (e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    toggleDropdown();
+                }
+            });
+
+            document.addEventListener('click', (e) => {
+                if (!sino.contains(e.target)) {
+                    dropdown.classList.remove('show');
+                    sino.setAttribute('aria-expanded', 'false');
+                }
+            });
+        });
+    </script>
+</body>
+</html>
